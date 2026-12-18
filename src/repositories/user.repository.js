@@ -22,7 +22,21 @@ async function createUser({ phone, passwordHash }) {
   });
 }
 
+async function findById(id) {
+  return prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      phone: true,
+      role: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+}
+
 module.exports = {
   findByPhone,
   createUser,
+  findById,
 };

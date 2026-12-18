@@ -3,14 +3,12 @@ const PHONE_REGEX = /^09\d{9}$/;
 function validateRegisterInput({ phone, password } = {}) {
   const errors = {};
 
-  // Validate phone
   if (!phone) {
     errors.phone = "Phone number is required";
   } else if (typeof phone !== "string" || !PHONE_REGEX.test(phone)) {
     errors.phone = "Phone number must be a valid Iranian mobile number";
   }
 
-  // Validate password
   if (!password) {
     errors.password = "Password is required";
   } else if (typeof password !== "string") {
@@ -36,6 +34,35 @@ function validateRegisterInput({ phone, password } = {}) {
   };
 }
 
+function validateLoginInput({ phone, password } = {}) {
+  const errors = {};
+
+  if (!phone) {
+    errors.phone = "Phone number is required";
+  } else if (typeof phone !== "string" || !PHONE_REGEX.test(phone)) {
+    errors.phone = "Phone number must be a valid Iranian mobile number";
+  }
+
+  if (!password) {
+    errors.password = "Password is required";
+  } else if (typeof password !== "string") {
+    errors.password = "Password must be a string";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return {
+      isValid: false,
+      errors,
+    };
+  }
+
+  return {
+    isValid: true,
+    errors: null,
+  };
+}
+
 module.exports = {
   validateRegisterInput,
+  validateLoginInput,
 };
