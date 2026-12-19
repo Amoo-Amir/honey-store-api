@@ -1,7 +1,10 @@
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
+
 const authRoutes = require("./routes/auth.routes");
+const productRoutes = require("./routes/product.routes");
+
 const errorHandler = require("./middlewares/error.middleware");
 const prisma = require("./config/prisma");
 
@@ -30,6 +33,7 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/products", productRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
