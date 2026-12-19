@@ -1,4 +1,3 @@
-
 const request = require("supertest");
 const jwt = require("jsonwebtoken");
 const app = require("../src/app");
@@ -9,15 +8,11 @@ const validUser = {
 };
 
 async function registerUser(user = validUser) {
-  return request(app)
-    .post("/api/auth/register")
-    .send(user);
+  return request(app).post("/api/auth/register").send(user);
 }
 
 async function loginUser(user = validUser) {
-  return request(app)
-    .post("/api/auth/login")
-    .send(user);
+  return request(app).post("/api/auth/login").send(user);
 }
 
 describe("Authentication API", () => {
@@ -77,9 +72,7 @@ describe("Authentication API", () => {
       const response = await registerUser();
 
       expect(response.status).toBe(409);
-      expect(response.body.message).toBe(
-        "Phone number is already registered"
-      );
+      expect(response.body.message).toBe("Phone number is already registered");
     });
   });
 
@@ -98,7 +91,7 @@ describe("Authentication API", () => {
 
       const decoded = jwt.verify(
         response.body.data.token,
-        process.env.JWT_SECRET
+        process.env.JWT_SECRET,
       );
 
       expect(decoded.sub).toBe(response.body.data.user.id);
@@ -112,9 +105,7 @@ describe("Authentication API", () => {
       });
 
       expect(response.status).toBe(401);
-      expect(response.body.message).toBe(
-        "Invalid phone number or password"
-      );
+      expect(response.body.message).toBe("Invalid phone number or password");
     });
 
     it("should reject an unregistered phone number", async () => {
@@ -194,7 +185,7 @@ describe("Authentication API", () => {
         {
           subject: userId,
           expiresIn: "-1s",
-        }
+        },
       );
 
       const response = await request(app)
@@ -203,6 +194,24 @@ describe("Authentication API", () => {
 
       expect(response.status).toBe(401);
       expect(response.body.message).toBe("Invalid or expired token");
+    });
+
+    it("should return 404 when the authenticated user no longer exists", async () => {
+      const tokenForDeletedUser = jwt.sign(
+        { role: "CUSTOMER" },
+        process.env.JWT_SECRET,
+        {
+          subject: "00000000-0000-4000-8000-000000000000",
+          expiresIn: "1h",
+        },
+      );
+
+      const response = await request(app)
+        .get("/api/auth/profile")
+        .set("Authorization", `Bearer ${tokenForDeletedUser}`);
+
+      expect(response.status).toBe(404);
+      expect(response.body.message).toBe("User not found");
     });
   });
 });

@@ -6,6 +6,12 @@ function createError(message, statusCode) {
   return error;
 }
 
+function validateObjectInput(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw createError("Request body must be a JSON object", 400);
+  }
+}
+
 function validateVariants(variants) {
   if (!Array.isArray(variants) || variants.length === 0) {
     throw createError("At least one product variant is required", 400);
@@ -14,6 +20,10 @@ function validateVariants(variants) {
   const usedWeights = new Set();
 
   for (const variant of variants) {
+    if (!variant || typeof variant !== "object" || Array.isArray(variant)) {
+      throw createError("Each product variant must be an object", 400);
+    }
+
     if (!Number.isInteger(variant.weightGrams) || variant.weightGrams <= 0) {
       throw createError("Variant weight must be a positive integer", 400);
     }
@@ -26,6 +36,14 @@ function validateVariants(variants) {
 
     if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
       throw createError("Stock quantity must be a non-negative integer", 400);
+    }
+
+    if (
+      variant.sku !== undefined &&
+      variant.sku !== null &&
+      typeof variant.sku !== "string"
+    ) {
+      throw createError("Variant SKU must be a string", 400);
     }
 
     if (usedWeights.has(variant.weightGrams)) {
@@ -77,8 +95,10 @@ async function getProductById(id) {
 }
 
 async function createProduct(data) {
-  const name = data.name?.trim();
-  const slug = data.slug?.trim();
+  validateObjectInput(data);
+
+  const name = typeof data.name === "string" ? data.name.trim() : "";
+  const slug = typeof data.slug === "string" ? data.slug.trim() : "";
 
   if (!name) {
     throw createError("Product name is required", 400);
@@ -116,6 +136,8 @@ async function createProduct(data) {
 }
 
 async function updateProduct(id, data) {
+  validateObjectInput(data);
+
   const existingProduct = await productRepository.findById(id);
 
   if (!existingProduct) {

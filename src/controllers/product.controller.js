@@ -21,7 +21,7 @@ async function getProductById(req, res) {
 }
 
 async function createProduct(req, res) {
-  const product = await productService.createProduct(req.body || {});
+  const product = await productService.createProduct(req.body);
 
   return res.status(201).json({
     status: "success",
@@ -33,10 +33,7 @@ async function createProduct(req, res) {
 }
 
 async function updateProduct(req, res) {
-  const product = await productService.updateProduct(
-    req.params.id,
-    req.body || {},
-  );
+  const product = await productService.updateProduct(req.params.id, req.body);
 
   return res.status(200).json({
     status: "success",
