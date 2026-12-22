@@ -7,19 +7,20 @@
     "express": "^5.2.1",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
   },
   "name": "honey",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-
   "overrides": {
-  "@prisma/config": {
-    "deepmerge-ts": "8.0.2",
-    "effect": "3.22.6"
-  }
-},
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.6"
+    }
+  },
   "directories": {
     "test": "tests"
   },
@@ -27,7 +28,10 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "jest --runInBand",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "db:seed": "node prisma/seed.js",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy"
   },
   "keywords": [],
   "author": "",

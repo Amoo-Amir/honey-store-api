@@ -1,13 +1,14 @@
-
-FROM node:24-bookworm
+FROM public.ecr.aws/docker/library/node:24-bookworm
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY package.json package-lock.json ./
 
-RUN npm install
+RUN npm ci
 
 COPY . .
+
+RUN npx prisma generate
 
 EXPOSE 3000
 

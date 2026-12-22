@@ -2,6 +2,8 @@ const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
 const path = require("path");
+const swaggerUi = require("swagger-ui-express");
+const swaggerDocument = require("./config/swagger");
 
 const authRoutes = require("./routes/auth.routes");
 const productRoutes = require("./routes/product.routes");
@@ -37,6 +39,15 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use("/uploads", express.static(uploadDir));
+
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerDocument, {
+    explorer: true,
+    customSiteTitle: "Honey Store API Docs",
+  }),
+);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);

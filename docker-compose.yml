@@ -2,8 +2,9 @@ services:
   api:
     build: .
     container_name: honey-store-api
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
     env_file:
       - .env
     depends_on:
@@ -22,15 +23,15 @@ services:
     container_name: honey-store-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: honey_user
-      POSTGRES_PASSWORD: honey_password
-      POSTGRES_DB: honey_store
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     volumes:
       - honey_postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U honey_user -d honey_store"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5

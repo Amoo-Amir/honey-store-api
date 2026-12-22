@@ -1,10 +1,20 @@
+# Dependencies
 node_modules/
+
+# Environment files
 .env
-.env.test
+.env.*
+!.env.example
+
+# Tests and coverage
 coverage/
-.DS_Store
+
 # Uploaded files
 /uploads/
 
 # Logs
 *.log
+npm-debug.log*
+
+# OS files
+.DS_Store
