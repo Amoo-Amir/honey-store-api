@@ -1,4 +1,5 @@
 const productRepository = require("../repositories/product.repository");
+const { formatProduct } = require("../utils/imageFormatter");
 
 function createError(message, statusCode) {
   const error = new Error(message);
@@ -74,7 +75,7 @@ async function getProducts(query) {
   ]);
 
   return {
-    products,
+    products: products.map(formatProduct),
     pagination: {
       page,
       limit,
@@ -91,7 +92,7 @@ async function getProductById(id) {
     throw createError("Product not found", 404);
   }
 
-  return product;
+  return formatProduct(product);
 }
 
 async function createProduct(data) {
@@ -127,12 +128,14 @@ async function createProduct(data) {
     sku: variant.sku?.trim() || null,
   }));
 
-  return productRepository.create({
+  const product = await productRepository.create({
     name,
     slug,
     description: data.description?.trim() || null,
     variants,
   });
+
+  return formatProduct(product);
 }
 
 async function updateProduct(id, data) {
@@ -184,7 +187,9 @@ async function updateProduct(id, data) {
     throw createError("No valid fields provided for update", 400);
   }
 
-  return productRepository.update(id, updateData);
+  const updatedProduct = await productRepository.update(id, updateData);
+
+  return formatProduct(updatedProduct);
 }
 
 async function deleteProduct(id) {

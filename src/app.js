@@ -1,9 +1,11 @@
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
+const path = require("path");
 
 const authRoutes = require("./routes/auth.routes");
 const productRoutes = require("./routes/product.routes");
+const productImageRoutes = require("./routes/productImage.routes");
 
 const errorHandler = require("./middlewares/error.middleware");
 const prisma = require("./config/prisma");
@@ -13,6 +15,8 @@ const app = express();
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
+
+const uploadDir = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 
 app.get("/api/health", async (req, res) => {
   try {
@@ -32,8 +36,11 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
+app.use("/uploads", express.static(uploadDir));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/products", productImageRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

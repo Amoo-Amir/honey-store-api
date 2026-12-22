@@ -59,6 +59,31 @@ describe("Product API", () => {
       expect(response.body.data.products[0].variants).toHaveLength(1);
     });
 
+    it("should return image URLs with the product list", async () => {
+      const product = await createProduct();
+
+      const image = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          storageKey: "test-product-image.webp",
+          isPrimary: true,
+        },
+      });
+
+      const response = await request(app).get("/api/products");
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.products[0].images).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: image.id,
+            storageKey: image.storageKey,
+            url: `/uploads/${image.storageKey}`,
+          }),
+        ]),
+      );
+    });
+
     it("should paginate products correctly", async () => {
       await createProduct({
         name: "Honey One",
@@ -108,6 +133,31 @@ describe("Product API", () => {
       expect(response.status).toBe(404);
       expect(response.body.status).toBe("error");
       expect(response.body.message).toBe("Product not found");
+    });
+
+    it("should return image URLs with product details", async () => {
+      const product = await createProduct();
+
+      const image = await prisma.productImage.create({
+        data: {
+          productId: product.id,
+          storageKey: "test-product-detail-image.webp",
+          isPrimary: true,
+        },
+      });
+
+      const response = await request(app).get(`/api/products/${product.id}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.product.images).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: image.id,
+            storageKey: image.storageKey,
+            url: `/uploads/${image.storageKey}`,
+          }),
+        ]),
+      );
     });
 
     it("should return an existing product by ID", async () => {

@@ -9,9 +9,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    environment:
+      UPLOAD_DIR: /app/uploads
     volumes:
       - .:/app
       - /app/node_modules
+      - honey_uploads:/app/uploads
     command: npm run dev
 
   postgres:
@@ -34,3 +37,4 @@ services:
 
 volumes:
   honey_postgres_data:
+  honey_uploads:
