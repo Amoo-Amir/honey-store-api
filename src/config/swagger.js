@@ -1,3 +1,4 @@
+
 const swaggerJsdoc = require("swagger-jsdoc");
 
 const options = {
@@ -9,7 +10,7 @@ const options = {
       version: "1.0.0",
       description:
         "API documentation for Honey Store backend. " +
-        "Public endpoints provide product catalog access. " +
+        "Public endpoints provide product and category catalog access. " +
         "Admin endpoints require JWT authentication.",
     },
 
@@ -25,6 +26,7 @@ const options = {
       { name: "Authentication", description: "Register, login and profile" },
       { name: "Products", description: "Product catalog management" },
       { name: "Product Images", description: "Product image management" },
+      { name: "Categories", description: "Product category management" },
     ],
 
     components: {
@@ -61,6 +63,32 @@ const options = {
             },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+
+        Category: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            name: { type: "string", example: "عسل بهاره" },
+            slug: { type: "string", example: "spring-honey" },
+            description: {
+              type: "string",
+              nullable: true,
+              example: "عسل طبیعی برداشت بهاره",
+            },
+            isActive: { type: "boolean", example: true },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+
+        CategorySummary: {
+          type: "object",
+          properties: {
+            id: { type: "string", format: "uuid" },
+            name: { type: "string", example: "عسل بهاره" },
+            slug: { type: "string", example: "spring-honey" },
           },
         },
 
@@ -118,7 +146,8 @@ const options = {
             url: {
               type: "string",
               example: "/uploads/example.jpg",
-              description: "Relative URL; prepend the API origin to display it.",
+              description:
+                "Relative URL; prepend the API origin to display it.",
             },
             altText: { type: "string", nullable: true },
             sortOrder: { type: "integer" },
@@ -145,6 +174,10 @@ const options = {
             images: {
               type: "array",
               items: { $ref: "#/components/schemas/ProductImage" },
+            },
+            categories: {
+              type: "array",
+              items: { $ref: "#/components/schemas/CategorySummary" },
             },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
@@ -289,10 +322,10 @@ const options = {
         },
       },
 
-      "/api/products": {
+      "/api/categories": {
         get: {
-          tags: ["Products"],
-          summary: "Get active products",
+          tags: ["Categories"],
+          summary: "Get active categories",
           parameters: [
             {
               name: "page",
@@ -302,7 +335,184 @@ const options = {
             {
               name: "limit",
               in: "query",
-              schema: { type: "integer", minimum: 1, maximum: 50, default: 10 },
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 50,
+                default: 10,
+              },
+            },
+          ],
+          responses: {
+            200: {
+              description: "Category list",
+              content: {
+                "application/json": {
+                  example: {
+                    status: "success",
+                    data: {
+                      categories: [
+                        {
+                          id: "uuid",
+                          name: "عسل بهاره",
+                          slug: "spring-honey",
+                          description: "عسل طبیعی برداشت بهاره",
+                          isActive: true,
+                          createdAt: "2026-12-23T10:00:00.000Z",
+                          updatedAt: "2026-12-23T10:00:00.000Z",
+                        },
+                      ],
+                      pagination: {
+                        page: 1,
+                        limit: 10,
+                        total: 1,
+                        totalPages: 1,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            400: { description: "Invalid pagination parameters" },
+          },
+        },
+
+        post: {
+          tags: ["Categories"],
+          summary: "Create a category (Admin)",
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                example: {
+                  name: "عسل بهاره",
+                  slug: "spring-honey",
+                  description: "عسل طبیعی برداشت بهاره",
+                },
+              },
+            },
+          },
+          responses: {
+            201: { description: "Category created" },
+            400: { description: "Invalid category data" },
+            401: { description: "Authentication required" },
+            403: { description: "Admin access required" },
+            409: { description: "Category slug already exists" },
+          },
+        },
+      },
+
+      "/api/categories/{id}": {
+        get: {
+          tags: ["Categories"],
+          summary: "Get category details",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            200: { description: "Category details" },
+            404: { description: "Category not found" },
+          },
+        },
+
+        patch: {
+          tags: ["Categories"],
+          summary: "Update a category (Admin)",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                example: {
+                  name: "عسل بهاره طبیعی",
+                  description: "توضیحات به‌روزشده",
+                },
+              },
+            },
+          },
+          responses: {
+            200: { description: "Category updated" },
+            400: { description: "Invalid update data" },
+            401: { description: "Authentication required" },
+            403: { description: "Admin access required" },
+            404: { description: "Category not found" },
+            409: { description: "Category slug already exists" },
+          },
+        },
+
+        delete: {
+          tags: ["Categories"],
+          summary: "Deactivate a category (Admin)",
+          description:
+            "This endpoint soft-deactivates the category. It does not permanently delete it or remove its product relations.",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            200: { description: "Category deactivated" },
+            401: { description: "Authentication required" },
+            403: { description: "Admin access required" },
+            404: { description: "Category not found" },
+          },
+        },
+      },
+
+      "/api/products": {
+        get: {
+          tags: ["Products"],
+          summary: "Get active products",
+          description:
+            "Returns active products with active variants and categories. Supports text search, category filtering and pagination.",
+          parameters: [
+            {
+              name: "q",
+              in: "query",
+              description:
+                "Search product names, descriptions, category names and category slugs.",
+              schema: { type: "string" },
+              example: "عسل",
+            },
+            {
+              name: "category",
+              in: "query",
+              description: "Filter products by an active category slug.",
+              schema: { type: "string" },
+              example: "spring-honey",
+            },
+            {
+              name: "page",
+              in: "query",
+              schema: { type: "integer", minimum: 1, default: 1 },
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 50,
+                default: 10,
+              },
             },
           ],
           responses: {
@@ -325,7 +535,7 @@ const options = {
                 },
               },
             },
-            400: { description: "Invalid pagination parameters" },
+            400: { description: "Invalid query or pagination parameters" },
           },
         },
 
@@ -341,6 +551,7 @@ const options = {
                   name: "عسل طبیعی گون",
                   slug: "natural-gavan-honey",
                   description: "عسل طبیعی گون",
+                  categoryIds: ["uuid"],
                   variants: [
                     {
                       weightGrams: 500,
@@ -355,7 +566,7 @@ const options = {
           },
           responses: {
             201: { description: "Product created" },
-            400: { description: "Invalid product data" },
+            400: { description: "Invalid product data or category IDs" },
             401: { description: "Authentication required" },
             403: { description: "Admin access required" },
             409: { description: "Product slug already exists" },
@@ -400,13 +611,14 @@ const options = {
                 example: {
                   name: "Updated honey name",
                   description: "Updated description",
+                  categoryIds: ["uuid"],
                 },
               },
             },
           },
           responses: {
             200: { description: "Product updated" },
-            400: { description: "Invalid update data" },
+            400: { description: "Invalid update data or category IDs" },
             401: { description: "Authentication required" },
             403: { description: "Admin access required" },
             404: { description: "Product not found" },
@@ -417,7 +629,8 @@ const options = {
         delete: {
           tags: ["Products"],
           summary: "Deactivate product (Admin)",
-          description: "This endpoint deactivates the product; it does not permanently delete it.",
+          description:
+            "This endpoint deactivates the product; it does not permanently delete it.",
           security: [{ bearerAuth: [] }],
           parameters: [
             {

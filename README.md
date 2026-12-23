@@ -17,19 +17,49 @@ A RESTful backend API for a honey e-commerce platform, built with Node.js, Expre
 
 ## Features
 
-- User registration and login using Iranian mobile numbers
+### Authentication
+
+- User registration using Iranian mobile numbers
+- User login with phone and password
 - JWT-based authentication
 - Customer profile endpoint
+- Role-based access control (Customer / Admin)
+
+### Products
+
 - Public product catalog
-- Product variants (weight, price, and stock quantity)
-- Admin product creation, updating, and deletion
+- Product details
+- Product variants (weight, price, stock quantity, SKU)
+- Admin product creation, updating, and deactivation
+- Multiple categories per product
+- Product search by name, description, and category
+- Product filtering by category slug
+- Pagination
+
+### Categories
+
+- Public category listing and details
+- Admin category creation
+- Admin category updating
+- Admin category deactivation
+- Unique category slugs
+- Product count for each category
+- Dynamic category management without changing application code
+
+### Product Images
+
 - Product image upload and management
 - Image validation (JPEG, PNG, WebP; maximum 5 MB)
 - Primary product image management
+- Persistent image storage using Docker volumes
+
+### Infrastructure
+
 - PostgreSQL database migrations
 - Seed data for the initial admin account and sample products
 - Interactive API documentation with Swagger UI
 - Docker-based local development environment
+- Automated tests with Jest and Supertest
 
 ## Requirements
 
@@ -62,23 +92,25 @@ Open `.env` and configure the required values.
 
 Important environment variables:
 
-| Variable | Description |
-|---|---|
-| NODE_ENV | Application environment |
-| PORT | API port (default: 3000) |
-| DATABASE_URL | PostgreSQL connection string used by the API |
-| TEST_DATABASE_URL | PostgreSQL connection string used by tests |
-| JWT_SECRET | Secret used to sign JWT tokens |
-| JWT_EXPIRES_IN | JWT expiration time |
-| POSTGRES_USER | PostgreSQL username |
-| POSTGRES_PASSWORD | PostgreSQL password |
-| POSTGRES_DB | PostgreSQL database name |
-| SEED_ADMIN_PHONE | Initial admin phone number |
-| SEED_ADMIN_PASSWORD | Initial admin password |
+| Variable            | Description                                  |
+| ------------------- | -------------------------------------------- |
+| NODE_ENV            | Application environment                      |
+| PORT                | API port (default: 3000)                     |
+| DATABASE_URL        | PostgreSQL connection string used by the API |
+| TEST_DATABASE_URL   | PostgreSQL connection string used by tests   |
+| JWT_SECRET          | Secret used to sign JWT tokens               |
+| JWT_EXPIRES_IN      | JWT expiration time                          |
+| POSTGRES_USER       | PostgreSQL username                          |
+| POSTGRES_PASSWORD   | PostgreSQL password                          |
+| POSTGRES_DB         | PostgreSQL database name                     |
+| SEED_ADMIN_PHONE    | Initial admin phone number                   |
+| SEED_ADMIN_PASSWORD | Initial admin password                       |
 
 **Important:**
-- Use strong values for passwords and JWT_SECRET.
-- The database password in DATABASE_URL must match POSTGRES_PASSWORD.
+
+- Use strong values for passwords and `JWT_SECRET`.
+- The database password in `DATABASE_URL` must match `POSTGRES_PASSWORD`.
+- `TEST_DATABASE_URL` must point to a separate test database.
 - Do not commit your `.env` file to GitHub.
 - Keep `.env.example` updated when adding new environment variables.
 
@@ -125,12 +157,13 @@ The seed operation uses upsert for the admin account and can be executed again w
 
 Once the containers are running, the API is available at:
 
-| Resource | URL |
-|---|---|
-| API Base URL | http://localhost:3000 |
-| Health Check | http://localhost:3000/api/health |
-| Product Catalog | http://localhost:3000/api/products |
-| Swagger Documentation | http://localhost:3000/api-docs |
+| Resource              | URL                                  |
+| --------------------- | ------------------------------------ |
+| API Base URL          | http://localhost:3000                |
+| Health Check          | http://localhost:3000/api/health     |
+| Product Catalog       | http://localhost:3000/api/products   |
+| Category Catalog      | http://localhost:3000/api/categories |
+| Swagger Documentation | http://localhost:3000/api-docs       |
 
 ## API Documentation
 
@@ -162,6 +195,8 @@ Customer registration and login use Iranian mobile phone numbers and passwords.
 
 Protected endpoints require a valid JWT access token.
 
+Admin-only endpoints additionally require an authenticated user with the `ADMIN` role.
+
 ## Products
 
 The product catalog is publicly accessible.
@@ -172,9 +207,9 @@ Available operations include:
 - Retrieve product details
 - Create products (Admin)
 - Update products (Admin)
-- Delete products (Admin)
+- Deactivate products (Admin)
 
-Products can contain multiple variants.
+Products can contain multiple variants and can belong to multiple categories.
 
 Each variant includes information such as:
 
@@ -183,6 +218,111 @@ Each variant includes information such as:
 - Stock quantity
 - SKU (if provided)
 - Active status
+
+### Product Search and Filtering
+
+The product listing endpoint supports text search, category filtering, and pagination.
+
+**Search products:**
+
+```http
+GET /api/products?q=عسل
+```
+
+The search checks:
+
+- Product names
+- Product descriptions
+- Category names
+- Category slugs
+
+**Filter by category:**
+
+```http
+GET /api/products?category=spring-honey
+```
+
+The category parameter accepts the category slug.
+
+**Pagination:**
+
+```http
+GET /api/products?page=1&limit=10
+```
+
+**Combine search, filtering, and pagination:**
+
+```http
+GET /api/products?q=عسل&category=spring-honey&page=1&limit=10
+```
+
+The product listing only returns active products, active variants, and active categories.
+
+## Categories
+
+Categories allow administrators to organize products dynamically without modifying application code.
+
+For example, administrators can create categories such as:
+
+- Spring Honey
+- Mountain Honey
+- Autumn Honey
+- Honey Syrup
+
+A product can belong to multiple categories.
+
+### Available operations
+
+| Method | Endpoint               | Access |
+| ------ | ---------------------- | ------ |
+| GET    | `/api/categories`      | Public |
+| GET    | `/api/categories/{id}` | Public |
+| POST   | `/api/categories`      | Admin  |
+| PATCH  | `/api/categories/{id}` | Admin  |
+| DELETE | `/api/categories/{id}` | Admin  |
+
+### Create a category
+
+```http
+POST /api/categories
+```
+
+Example request:
+
+```json
+{
+  "name": "Spring Honey",
+  "slug": "spring-honey",
+  "description": "Natural spring harvest honey"
+}
+```
+
+### Update a category
+
+```http
+PATCH /api/categories/{id}
+```
+
+Example request:
+
+```json
+{
+  "name": "Premium Spring Honey",
+  "description": "Updated category description"
+}
+```
+
+### Deactivate a category
+
+```http
+DELETE /api/categories/{id}
+```
+
+Category deletion is implemented as a **soft deactivation**.
+
+The category is marked inactive rather than permanently deleted. Existing product relationships are preserved.
+
+Inactive categories are excluded from public category listings and product category results.
 
 ## Product Images
 
@@ -218,9 +358,15 @@ Run the test suite inside the API container:
 docker compose exec api npm test
 ```
 
+To run tests with coverage:
+
+```bash
+docker compose exec api npm test -- --coverage
+```
+
 Tests use the database configured through `TEST_DATABASE_URL`.
 
-Make sure the test database exists and is accessible before running the tests.
+Make sure the test database exists and has all required migrations applied before running the tests.
 
 ## Useful Docker Commands
 
@@ -321,12 +467,15 @@ honey-store-api/
 
 ## Notes for Frontend Developers
 
-- Public product endpoints do not require authentication.
-- Product creation, updating, and deletion require an admin JWT.
+- Public product and category endpoints do not require authentication.
+- Product creation, updating, and deactivation require an admin JWT.
+- Category creation, updating, and deactivation require an admin JWT.
 - Product image management requires an admin JWT.
 - Customer profile retrieval requires a valid JWT.
 - Product prices are stored as integer values. Confirm the currency unit with the project owner before displaying prices.
 - Product variants contain weight, price, and stock information.
+- Products can belong to multiple categories.
+- Use category slugs for product filtering.
 - Use Swagger UI as the API reference for request and response details.
 - The local API origin is `http://localhost:3000`; change it when deploying to another environment.
 

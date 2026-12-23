@@ -1,8 +1,8 @@
 const prisma = require("../config/prisma");
 
-async function findAll({ skip, take }) {
+async function findAll({ where, skip, take }) {
   return prisma.product.findMany({
-    where: { isActive: true },
+    where,
     include: {
       variants: {
         where: { isActive: true },
@@ -11,6 +11,14 @@ async function findAll({ skip, take }) {
       images: {
         orderBy: { sortOrder: "asc" },
       },
+      categories: {
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
     skip,
@@ -18,10 +26,8 @@ async function findAll({ skip, take }) {
   });
 }
 
-async function countAll() {
-  return prisma.product.count({
-    where: { isActive: true },
-  });
+async function countAll(where) {
+  return prisma.product.count({ where });
 }
 
 async function findById(id) {
@@ -38,6 +44,14 @@ async function findById(id) {
       images: {
         orderBy: { sortOrder: "asc" },
       },
+      categories: {
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
     },
   });
 }
@@ -48,12 +62,15 @@ async function findBySlug(slug) {
   });
 }
 
-async function create({ variants, ...productData }) {
+async function create({ variants, categoryIds = [], ...productData }) {
   return prisma.product.create({
     data: {
       ...productData,
       variants: {
         create: variants,
+      },
+      categories: {
+        connect: categoryIds.map((id) => ({ id })),
       },
     },
     include: {
@@ -61,6 +78,14 @@ async function create({ variants, ...productData }) {
         orderBy: { weightGrams: "asc" },
       },
       images: true,
+      categories: {
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
     },
   });
 }
@@ -72,6 +97,14 @@ async function update(id, data) {
     include: {
       variants: true,
       images: true,
+      categories: {
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
     },
   });
 }

@@ -8,6 +8,7 @@ const swaggerDocument = require("./config/swagger");
 const authRoutes = require("./routes/auth.routes");
 const productRoutes = require("./routes/product.routes");
 const productImageRoutes = require("./routes/productImage.routes");
+const categoryRoutes = require("./routes/category.routes");
 
 const errorHandler = require("./middlewares/error.middleware");
 const prisma = require("./config/prisma");
@@ -52,6 +53,7 @@ app.use(
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/products", productImageRoutes);
+app.use("/api/categories", categoryRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

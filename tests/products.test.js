@@ -18,6 +18,9 @@ async function createProduct(data = {}) {
           },
         ],
       },
+      categories: {
+        connect: (data.categoryIds || []).map((id) => ({ id })),
+      },
     },
   });
 }
@@ -122,6 +125,75 @@ describe("Product API", () => {
       expect(response.body.status).toBe("error");
       expect(response.body.message).toBe("Limit must be between 1 and 50");
     });
+
+    it("should search products by name", async () => {
+      await createProduct({
+        name: "Natural Mountain Honey",
+        slug: "natural-mountain-honey",
+      });
+
+      await createProduct({
+        name: "Fresh Olive Oil",
+        slug: "fresh-olive-oil",
+      });
+
+      const response = await request(app).get("/api/products?q=Mountain");
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.products).toHaveLength(1);
+      expect(response.body.data.products[0].name).toBe(
+        "Natural Mountain Honey",
+      );
+    });
+
+    it("should search products by category name", async () => {
+      const category = await prisma.category.create({
+        data: {
+          name: "Mountain Honey",
+          slug: "mountain-honey",
+        },
+      });
+
+      await createProduct({
+        name: "Product One",
+        slug: "product-one",
+        categoryIds: [category.id],
+      });
+
+      const response = await request(app).get("/api/products?q=Mountain");
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.products).toHaveLength(1);
+      expect(response.body.data.products[0].name).toBe("Product One");
+    });
+
+    it("should filter products by category slug", async () => {
+      const category = await prisma.category.create({
+        data: {
+          name: "Spring Honey",
+          slug: "spring-honey",
+        },
+      });
+
+      await createProduct({
+        name: "Spring Product",
+        slug: "spring-product",
+        categoryIds: [category.id],
+      });
+
+      await createProduct({
+        name: "Other Product",
+        slug: "other-product",
+      });
+
+      const response = await request(app).get(
+        "/api/products?category=spring-honey",
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.products).toHaveLength(1);
+      expect(response.body.data.products[0].name).toBe("Spring Product");
+    });
   });
 
   describe("GET /api/products/:id", () => {
@@ -225,6 +297,38 @@ describe("Product API", () => {
       expect(response.body.status).toBe("success");
       expect(response.body.data.product.name).toBe("Natural Honey");
       expect(response.body.data.product.variants).toHaveLength(2);
+    });
+
+    it("should assign categories to a product as ADMIN", async () => {
+      const token = await createAuthToken("ADMIN");
+
+      const category = await prisma.category.create({
+        data: {
+          name: "Spring Honey",
+          slug: "spring-honey",
+          description: "Natural spring honey",
+        },
+      });
+
+      const response = await request(app)
+        .post("/api/products")
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          ...validProduct,
+          categoryIds: [category.id],
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.status).toBe("success");
+
+      const product = response.body.data.product;
+
+      expect(product.categories).toHaveLength(1);
+      expect(product.categories[0]).toMatchObject({
+        id: category.id,
+        name: "Spring Honey",
+        slug: "spring-honey",
+      });
     });
 
     it("should reject a product without variants", async () => {
@@ -518,6 +622,36 @@ describe("Product API", () => {
 
       expect(response.status).toBe(200);
       expect(response.body.data.product.name).toBe("Premium Honey");
+    });
+
+    it("should update product categories as ADMIN", async () => {
+      const token = await createAuthToken("ADMIN");
+
+      const product = await createProduct();
+
+      const category = await prisma.category.create({
+        data: {
+          name: "Mountain Honey",
+          slug: "mountain-honey",
+        },
+      });
+
+      const response = await request(app)
+        .patch(`/api/products/${product.id}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          categoryIds: [category.id],
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.status).toBe("success");
+      expect(response.body.data.product.categories).toHaveLength(1);
+
+      expect(response.body.data.product.categories[0]).toMatchObject({
+        id: category.id,
+        name: "Mountain Honey",
+        slug: "mountain-honey",
+      });
     });
 
     it("should return 404 when product does not exist", async () => {

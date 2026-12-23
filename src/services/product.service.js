@@ -1,5 +1,6 @@
 const productRepository = require("../repositories/product.repository");
 const { formatProduct } = require("../utils/imageFormatter");
+const categoryRepository = require("../repositories/category.repository");
 
 function createError(message, statusCode) {
   const error = new Error(message);
@@ -67,11 +68,76 @@ async function getProducts(query) {
     throw createError("Limit must be between 1 and 50", 400);
   }
 
+  const search = typeof query.q === "string" ? query.q.trim() : "";
+  const categorySlug =
+    typeof query.category === "string" ? query.category.trim() : "";
+
+  const conditions = [{ isActive: true }];
+
+  if (search) {
+    conditions.push({
+      OR: [
+        {
+          name: {
+            contains: search,
+            mode: "insensitive",
+          },
+        },
+        {
+          description: {
+            contains: search,
+            mode: "insensitive",
+          },
+        },
+        {
+          categories: {
+            some: {
+              isActive: true,
+              OR: [
+                {
+                  name: {
+                    contains: search,
+                    mode: "insensitive",
+                  },
+                },
+                {
+                  slug: {
+                    contains: search,
+                    mode: "insensitive",
+                  },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    });
+  }
+
+  if (categorySlug) {
+    conditions.push({
+      categories: {
+        some: {
+          slug: categorySlug,
+          isActive: true,
+        },
+      },
+    });
+  }
+
+  const where = {
+    AND: conditions,
+  };
+
   const skip = (page - 1) * limit;
 
   const [products, total] = await Promise.all([
-    productRepository.findAll({ skip, take: limit }),
-    productRepository.countAll(),
+    productRepository.findAll({
+      where,
+      skip,
+      take: limit,
+    }),
+    productRepository.countAll(where),
   ]);
 
   return {
@@ -128,11 +194,34 @@ async function createProduct(data) {
     sku: variant.sku?.trim() || null,
   }));
 
+  const categoryIds = data.categoryIds ?? [];
+
+  if (!Array.isArray(categoryIds)) {
+    throw createError("categoryIds must be an array", 400);
+  }
+
+  if (!categoryIds.every((id) => typeof id === "string" && id.trim())) {
+    throw createError("categoryIds must contain valid IDs", 400);
+  }
+
+  if (new Set(categoryIds).size !== categoryIds.length) {
+    throw createError("Duplicate category IDs are not allowed", 400);
+  }
+
+  if (categoryIds.length > 0) {
+    const categories = await categoryRepository.findActiveByIds(categoryIds);
+
+    if (categories.length !== categoryIds.length) {
+      throw createError("One or more categories are invalid or inactive", 400);
+    }
+  }
+
   const product = await productRepository.create({
     name,
     slug,
     description: data.description?.trim() || null,
     variants,
+    categoryIds,
   });
 
   return formatProduct(product);
@@ -181,6 +270,43 @@ async function updateProduct(id, data) {
     }
 
     updateData.description = data.description.trim() || null;
+  }
+
+  if (data.categoryIds !== undefined) {
+    if (!Array.isArray(data.categoryIds)) {
+      throw createError("categoryIds must be an array", 400);
+    }
+
+    if (
+      !data.categoryIds.every(
+        (categoryId) => typeof categoryId === "string" && categoryId.trim(),
+      )
+    ) {
+      throw createError("categoryIds must contain valid IDs", 400);
+    }
+
+    if (new Set(data.categoryIds).size !== data.categoryIds.length) {
+      throw createError("Duplicate category IDs are not allowed", 400);
+    }
+
+    if (data.categoryIds.length > 0) {
+      const categories = await categoryRepository.findActiveByIds(
+        data.categoryIds,
+      );
+
+      if (categories.length !== data.categoryIds.length) {
+        throw createError(
+          "One or more categories are invalid or inactive",
+          400,
+        );
+      }
+    }
+
+    updateData.categories = {
+      set: data.categoryIds.map((categoryId) => ({
+        id: categoryId,
+      })),
+    };
   }
 
   if (Object.keys(updateData).length === 0) {
