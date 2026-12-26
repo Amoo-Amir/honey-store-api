@@ -11,6 +11,10 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 const prisma = require("../src/config/prisma");
 
 beforeEach(async () => {
+  await prisma.payment.deleteMany();
+  await prisma.order.deleteMany();
+  await prisma.cart.deleteMany();
+
   await prisma.productImage.deleteMany();
   await prisma.productVariant.deleteMany();
   await prisma.product.deleteMany();
